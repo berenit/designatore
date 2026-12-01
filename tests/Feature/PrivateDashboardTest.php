@@ -207,3 +207,27 @@ test('the available referees card links to the unavailable referees list', funct
         ->assertSee('href="#arbitri-indisponibili"', false)
         ->assertSee('id="arbitri-indisponibili"', false);
 });
+
+test('the upcoming matches box shows the next five matches sorted by category, then by date', function () {
+    $this->travelTo(Carbon::parse('2026-10-14 12:00'));
+
+    $match = function (string $division, string $dateTime) {
+        $created = dashboardMatch(Carbon::parse($dateTime));
+        $created->homeTeam->update(['league_division' => $division]);
+        $created->awayTeam->update(['league_division' => $division]);
+
+        return $created;
+    };
+
+    $u14 = $match('U14', '2026-10-17 10:00');
+    $serieB = $match('Serie B', '2026-10-17 15:00');
+    $u18 = $match('U18', '2026-10-17 12:00');
+    $serieA = $match('Serie A', '2026-10-18 15:00');
+    $seven = $match('U18 Seven', '2026-10-17 09:00');
+    $match('Serie A', '2026-10-25 15:00'); // sesta in ordine di data: fuori dal riquadro
+
+    $response = $this->actingAs(User::factory()->create())->get(route('dashboard'))->assertOk();
+
+    expect($response->viewData('upcomingMatches')->pluck('id')->all())
+        ->toBe([$serieA->id, $serieB->id, $u18->id, $u14->id, $seven->id]);
+});

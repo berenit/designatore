@@ -116,3 +116,24 @@ test('category order ignores case and extra spaces in the stored value', functio
         ->assertOk()
         ->assertViewHas('categories', fn ($categories) => $categories->all() === ['Serie A', 'serie b ', 'U18', 'U14']);
 });
+
+test('public dashboard sorts matches by category, then by date', function () {
+    $saturday = now()->next(Carbon::SATURDAY)->setTime(15, 0);
+    $sunday = now()->next(Carbon::SUNDAY)->setTime(15, 0);
+
+    // Create in ordine "sbagliato": la data da sola non deve decidere
+    $seven = createScheduledMatch('U18 Seven', $saturday->copy()->setTime(10, 0));
+    $u14 = createScheduledMatch('U14', $saturday->copy());
+    $serieASunday = createScheduledMatch('Serie A', $sunday->copy());
+    $u18 = createScheduledMatch('U18', $saturday->copy()->setTime(11, 0));
+    $serieC = createScheduledMatch('Serie C', $saturday->copy()->setTime(12, 0));
+    $serieASaturday = createScheduledMatch('Serie A', $saturday->copy()->setTime(18, 0));
+    $u16 = createScheduledMatch('U16', $saturday->copy()->setTime(9, 0));
+    $serieB = createScheduledMatch('Serie B', $sunday->copy()->setTime(12, 0));
+
+    $response = $this->get(route('home'))->assertOk();
+
+    expect($response->viewData('upcomingMatches')->pluck('id')->all())->toBe([
+        $serieASaturday->id, $serieASunday->id, $serieB->id, $serieC->id, $u18->id, $u16->id, $u14->id, $seven->id,
+    ]);
+});

@@ -18,7 +18,7 @@ use Illuminate\Support\Collection;
 class Team extends Model
 {
     /** Ordine di visualizzazione delle categorie; quelle non elencate seguono in ordine alfabetico. */
-    public const CATEGORY_ORDER = ['Serie A', 'Serie B', 'Serie C', 'U18 Elite', 'U18', 'U16', 'U14'];
+    public const CATEGORY_ORDER = ['Serie A', 'Serie B', 'Serie C', 'U18 Elite', 'U18', 'U16', 'U14', 'U18 Seven'];
 
     /** Categorie (league_division) distinte presenti in anagrafica, nell'ordine di CATEGORY_ORDER. */
     public static function orderedCategories(): Collection

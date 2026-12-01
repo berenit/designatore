@@ -47,6 +47,8 @@ class DashboardController extends Controller
             ->orderBy('date_time')
             ->get();
 
+        $upcomingMatches = RugbyMatch::sortByCategory($upcomingMatches);
+
         $categories = Team::orderedCategories();
 
         return view('dashboard.public', compact('upcomingMatches', 'categories', 'category', 'weekStart', 'weekEnd', 'showRefereeNames', 'isCurrentWeek', 'isAuthenticated'));
@@ -126,6 +128,9 @@ class DashboardController extends Controller
             ->orderBy('date_time')
             ->limit(5)
             ->get();
+
+        // Le 5 partite più vicine, mostrate per categoria e poi per data
+        $upcomingMatches = RugbyMatch::sortByCategory($upcomingMatches);
 
         $hasMatchesToDesignate = RugbyMatch::hasMatchesNeedingDesignation();
 

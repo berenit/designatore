@@ -6,6 +6,7 @@ use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
 
 #[Fillable([
     'date_time',
@@ -284,5 +285,24 @@ class RugbyMatch extends Model
         }
 
         return $this->homeTeam->league_division ?? $this->awayTeam->league_division ?? null;
+    }
+
+    /** Posizione della gara in Team::CATEGORY_ORDER: per le gare con più categorie conta la più alta. */
+    public function categoryRank(): int
+    {
+        $divisions = $this->isMultiTeam()
+            ? ($this->relationLoaded('teams') ? $this->teams : $this->teams()->get())->pluck('league_division')
+            : collect([$this->homeTeam->league_division ?? $this->awayTeam->league_division ?? null]);
+
+        return $divisions->map(fn ($division) => Team::categoryRank($division))->min() ?? Team::categoryRank(null);
+    }
+
+    /** Ordina le gare per categoria (Team::CATEGORY_ORDER) e, a parità di categoria, per data e ora. */
+    public static function sortByCategory(Collection $matches): Collection
+    {
+        return $matches->sortBy([
+            fn ($a, $b) => $a->categoryRank() <=> $b->categoryRank(),
+            fn ($a, $b) => $a->date_time <=> $b->date_time,
+        ])->values();
     }
 }
