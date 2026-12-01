@@ -133,6 +133,8 @@ test('available referees this week exclude those away all weekend and flag those
     $make('Weekend Neri', ['2026-10-17', '2026-10-18']);             // non conta: sabato e domenica
     $make('Via Tutta Settimana', ['2026-10-10', '2026-10-20']);      // non conta
     $make('Non Disponibile', null, 'unavailable');                 // non conta
+    // Fuori Ruolo: non arbitra in campo, escluso sia dai disponibili sia dal totale
+    $make('Fuori Ruolo Gialli')->update(['license_level' => Referee::FUORI_RUOLO, 'is_evaluator' => true]);
 
     $this->actingAs(User::factory()->create())
         ->get(route('dashboard'))
@@ -178,6 +180,11 @@ test('the dashboard lists referees unavailable this week with their dates', func
     $nextWeek->unavailabilities()->create(['start_date' => '2026-10-19', 'end_date' => '2026-10-25']);
 
     Referee::create(['name' => 'Stato Indisponibile', 'email' => 'stato@example.com', 'availability_status' => 'unavailable']);
+
+    // I Fuori Ruolo non compaiono, né con periodi di indisponibilità né con lo stato in anagrafica
+    $outOfRole = Referee::create(['name' => 'Fuori Ruolo Periodo', 'email' => 'fr1@example.com', 'license_level' => Referee::FUORI_RUOLO]);
+    $outOfRole->unavailabilities()->create(['start_date' => '2026-10-17', 'end_date' => '2026-10-18']);
+    Referee::create(['name' => 'Fuori Ruolo Stato', 'email' => 'fr2@example.com', 'license_level' => Referee::FUORI_RUOLO, 'availability_status' => 'unavailable']);
 
     $response = $this->actingAs(User::factory()->create())->get(route('dashboard'))->assertOk();
 

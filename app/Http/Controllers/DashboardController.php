@@ -97,7 +97,8 @@ class DashboardController extends Controller
         $unavailableReferees = $this->weekUnavailableReferees();
 
         $stats = [
-            'referees' => Referee::count(),
+            // Solo chi può arbitrare in campo: i Fuori Ruolo (solo Tutor/Valutatore) restano fuori dal riquadro
+            'referees' => Referee::where('license_level', '!=', Referee::FUORI_RUOLO)->count(),
             'available_referees' => $availableReferees,
             'teams' => Team::count(),
             // Solo la settimana corrente (lunedì–domenica), escluse le partite già giocate
@@ -211,16 +212,17 @@ class DashboardController extends Controller
     /**
      * Arbitri indisponibili in almeno un giorno della settimana corrente (lunedì–domenica), con i periodi
      * di indisponibilità e l'effetto sul fine settimana. In coda chi ha stato generale
-     * "Non disponibile" in anagrafica (senza date).
+     * "Non disponibile" in anagrafica (senza date). Esclusi i Fuori Ruolo, come nel conteggio dei disponibili.
      */
     private function weekUnavailableReferees(): Collection
     {
         $weekStart = now()->startOfWeek(Carbon::MONDAY)->startOfDay();
         $weekDays = collect(range(0, 6))->map(fn ($i) => $weekStart->copy()->addDays($i));
 
-        $withPeriods = Referee::whereHas('unavailabilities', fn ($q) => $q
-            ->whereDate('start_date', '<=', $weekDays->last()->toDateString())
-            ->whereDate('end_date', '>=', $weekStart->toDateString()))
+        $withPeriods = Referee::where('license_level', '!=', Referee::FUORI_RUOLO)
+            ->whereHas('unavailabilities', fn ($q) => $q
+                ->whereDate('start_date', '<=', $weekDays->last()->toDateString())
+                ->whereDate('end_date', '>=', $weekStart->toDateString()))
             ->with(['unavailabilities' => fn ($q) => $q
                 ->whereDate('start_date', '<=', $weekDays->last()->toDateString())
                 ->whereDate('end_date', '>=', $weekStart->toDateString())
@@ -247,6 +249,7 @@ class DashboardController extends Controller
             });
 
         $byStatus = Referee::where('availability_status', 'unavailable')
+            ->where('license_level', '!=', Referee::FUORI_RUOLO)
             ->whereNotIn('id', $withPeriods->pluck('referee.id'))
             ->orderBy('name')
             ->get()
