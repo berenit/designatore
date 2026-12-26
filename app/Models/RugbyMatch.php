@@ -36,7 +36,7 @@ class RugbyMatch extends Model
     ];
 
     /** Comitati regionali di competenza territoriale (il primo è il default). */
-    public const COMMITTEES = ['Abruzzo', 'Lazio'];
+    public const COMMITTEES = ['Abruzzo', 'Lazio', 'Marche'];
 
     public const DEFAULT_COMMITTEE = 'Abruzzo';
 
