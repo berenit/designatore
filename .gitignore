@@ -5,6 +5,9 @@
 .env.production
 .phpactor.json
 .phpunit.result.cache
+CLAUDE.md
+AGENTS.md
+PLAN.md
 /.ai
 /.claude/agents
 /.claude/agent-memory
